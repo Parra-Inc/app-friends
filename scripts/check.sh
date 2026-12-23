@@ -51,6 +51,9 @@ echo "==> web: lint"
 echo "==> web: typecheck"
 (cd web && npx tsc --noEmit)
 
+echo "==> web: test"
+(cd web && pnpm test)
+
 echo "==> web: build"
 (cd web && pnpm build)
 

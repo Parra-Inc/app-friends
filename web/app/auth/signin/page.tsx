@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/form";
 import { emailSignIn, providerSignIn } from "@/lib/actions/auth-signin";
+import { safeCallbackUrl } from "@/lib/auth/callback-url";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -20,9 +21,14 @@ function GoogleMark() {
   );
 }
 
-export default async function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string }>;
+}) {
+  const callbackUrl = safeCallbackUrl((await searchParams).callbackUrl);
   const session = await auth();
-  if (session?.user?.id) redirect("/dashboard");
+  if (session?.user?.id) redirect(callbackUrl);
 
   const hasGoogle = !!process.env.GOOGLE_CLIENT_ID;
   const hasGitHub = !!process.env.GITHUB_CLIENT_ID;
@@ -41,21 +47,21 @@ export default async function SignInPage() {
         {hasOAuth ? (
           <div className="mt-6 space-y-2">
             {hasGoogle ? (
-              <form action={providerSignIn.bind(null, "google")}>
+              <form action={providerSignIn.bind(null, "google", callbackUrl)}>
                 <Button type="submit" variant="secondary" className="w-full">
                   <GoogleMark /> Continue with Google
                 </Button>
               </form>
             ) : null}
             {hasGitHub ? (
-              <form action={providerSignIn.bind(null, "github")}>
+              <form action={providerSignIn.bind(null, "github", callbackUrl)}>
                 <Button type="submit" variant="secondary" className="w-full">
                   Continue with GitHub
                 </Button>
               </form>
             ) : null}
             {hasApple ? (
-              <form action={providerSignIn.bind(null, "apple")}>
+              <form action={providerSignIn.bind(null, "apple", callbackUrl)}>
                 <Button type="submit" variant="secondary" className="w-full">
                   Continue with Apple
                 </Button>
@@ -74,7 +80,7 @@ export default async function SignInPage() {
           <div className="mt-6" />
         )}
 
-        <form action={emailSignIn} className="space-y-3">
+        <form action={emailSignIn.bind(null, callbackUrl)} className="space-y-3">
           <Input
             type="email"
             name="email"

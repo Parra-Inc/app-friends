@@ -79,6 +79,8 @@ function messageFor(code: ErrorCode): string {
       return "A pairing already exists between these apps.";
     case "conflict:workspace":
       return "That workspace slug is taken.";
+    case "conflict:member":
+      return "That person is already a member of this workspace.";
     case "rate_limit:sdk":
       return "Too many requests. Slow down.";
     case "payment_required:campaign":
