@@ -78,7 +78,11 @@ export function InviteForm({ slug }: { slug: string }) {
     start(async () => {
       const res = await inviteMember(slug, { email, role });
       if (res.ok) {
-        setMsg(`Invite sent to ${email}`);
+        setMsg(
+          res.data?.emailed
+            ? `Invite sent to ${email}`
+            : `Invite saved, but the email didn't send. Share this link with ${email}: ${res.data?.acceptUrl}`
+        );
         setEmail("");
         router.refresh();
       } else setMsg(res.error);
@@ -104,7 +108,7 @@ export function InviteForm({ slug }: { slug: string }) {
       <Button onClick={invite} disabled={pending || !email}>
         {pending ? "Sending…" : "Send invite"}
       </Button>
-      {msg ? <p className="text-sm text-muted sm:col-span-3">{msg}</p> : null}
+      {msg ? <p className="break-words text-sm text-muted sm:col-span-3">{msg}</p> : null}
     </div>
   );
 }

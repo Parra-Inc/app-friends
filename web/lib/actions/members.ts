@@ -10,11 +10,11 @@ import type { MemberRole } from "@prisma/client";
 export async function inviteMember(
   slug: string,
   input: { email: string; role: MemberRole }
-): Promise<ActionResult> {
+): Promise<ActionResult<{ emailed: boolean; acceptUrl: string }>> {
   return runAction(async () => {
     const { user, workspace } = await requireWorkspace(slug, ["OWNER", "ADMIN"]);
     if (!input.email.includes("@")) return fail("Enter a valid email.");
-    await inviteMemberService({
+    const { emailed, acceptUrl } = await inviteMemberService({
       workspaceId: workspace.id,
       email: input.email,
       role: input.role,
@@ -23,7 +23,7 @@ export async function inviteMember(
       workspaceName: workspace.name,
     });
     revalidatePath(`/dashboard/${slug}/settings`);
-    return ok();
+    return ok({ emailed, acceptUrl });
   });
 }
 

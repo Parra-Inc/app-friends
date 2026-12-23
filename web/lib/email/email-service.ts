@@ -83,17 +83,18 @@ async function sendViaCloudflare(args: SendArgs, from: string): Promise<void> {
 /**
  * Dev: deliver to MailHog over SMTP (no auth). Prod: Cloudflare Email Sending
  * via the `SEND_EMAIL` binding. Email failures are logged, never thrown, so a
- * send never breaks the request path.
+ * send never breaks the request path. Returns whether the email went out.
  */
-export async function sendEmail(args: SendArgs): Promise<void> {
+export async function sendEmail(args: SendArgs): Promise<boolean> {
   const from = process.env.EMAIL_FROM || DEFAULT_FROM;
   try {
     if (isDevelopment) await sendViaMailhog(args, from);
     else await sendViaCloudflare(args, from);
     log.info(`sent "${args.subject}" → ${args.to}`);
+    return true;
   } catch (err) {
     log.error("send failed", err);
-    // Don't throw — email failures shouldn't break the request path.
+    return false;
   }
 }
 

@@ -51,14 +51,15 @@ export async function inviteMember(args: {
     },
   });
 
+  const acceptUrl = `${SITE}/invite/${token}`;
   const { subject, html } = invitationEmail({
     workspaceName: args.workspaceName,
     inviterName: args.inviterName,
-    acceptUrl: `${SITE}/invite/${token}`,
+    acceptUrl,
   });
-  await sendEmail({ to: email, subject, html });
+  const emailed = await sendEmail({ to: email, subject, html });
 
-  return invitation;
+  return { invitation, emailed, acceptUrl };
 }
 
 export async function acceptInvitation(token: string, userId: string) {
@@ -70,13 +71,16 @@ export async function acceptInvitation(token: string, userId: string) {
     throw new AppFriendsError("bad_request:member");
   }
 
+  // A member who opens the link (an owner checking it, say) keeps their role,
+  // and the invite stays good for the person it was sent to.
+  const existing = await prisma.membership.findUnique({
+    where: { userId_workspaceId: { userId, workspaceId: invitation.workspaceId } },
+  });
+  if (existing) return invitation.workspaceId;
+
   await prisma.$transaction([
-    prisma.membership.upsert({
-      where: {
-        userId_workspaceId: { userId, workspaceId: invitation.workspaceId },
-      },
-      update: { role: invitation.role },
-      create: {
+    prisma.membership.create({
+      data: {
         userId,
         workspaceId: invitation.workspaceId,
         role: invitation.role,
